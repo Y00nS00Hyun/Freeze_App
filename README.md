@@ -1,135 +1,144 @@
-# FREEZE! — 청각장애인을 위한 안전 알림 웨어러블 앱
+# 🚨 FREEZE!
 
-> 중앙대학교 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 출품작 (No. 10)
+**청각장애인에게 위험한 소리를 진동과 화면으로 알려주는 웨어러블**
 
-청각장애인이 일상에서 놓치기 쉬운 위험 신호(사이렌·화재경보·차량 경적)와
-주변 음성·후방 접근 차량을 **진동·시각·텍스트**로 동시에 전달하는
-웨어러블 시스템의 **Flutter 모바일/웹 앱** 입니다.
+중앙대학교 다학제 융합 IoT 가전분야 캡스톤디자인 · Flutter 앱 레포지토리<br>
+🏆 2025 CAU 공학학술제 공과대학장상 수상<br>
+🏆 2025 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 창의ICT공과대학장상 수상<br>
+📄 특허 출원
 
----
+<!--
+앱 화면을 docs/images/ 폴더에 올린 뒤, 이 주석의 시작과 끝 표시를 지우면 아래 표가 보입니다.
 
-## 수상
+| 대기 | 위험 감지 | 음성 자막 | 후방 영상 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/idle.png" width="180" alt="대기 화면"> | <img src="docs/images/danger.png" width="180" alt="위험 감지 화면"> | <img src="docs/images/speech.png" width="180" alt="음성 자막 화면"> | <img src="docs/images/gallery.png" width="180" alt="후방 영상 화면"> |
+-->
 
-| 상훈 | 대회 / 행사 | 주최 | 일자 |
-| --- | --- | --- | --- |
-| **공과대학장상** | 2025 CAU 공학학술제 | 공과대학 · 창의ICT공과대학 · 소프트웨어대학 공동 주최 | 2025.12.05 |
-| **창의ICT공과대학장상** | 2025학년도 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 (본선) | 공학교육혁신센터 | 2025.09.26 |
-| **우수상** | 2025학년도 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 (아이디어 평가회) | 공학교육혁신센터 | 2025.09.26 |
+<br>
 
----
+## 💡 개발 배경
 
-## 프로젝트 배경
+국내 청각장애인은 약 45만 명으로, 지체장애에 이어 두 번째로 많은 장애 유형입니다.<br>
+보청기는 소리를 키워주지만, 그 소리가 위험한 신호인지는 알려주지 않습니다.
 
-국내 청각장애인은 약 44만 명으로 전체 등록 장애 유형 중 두 번째로 많고,
-신규 등록 비율은 가장 높습니다. 그러나 기존 보청기는 소리를 단순 증폭할 뿐
-위험음을 구분하지 못해 화재·교통사고 상황에서 인명 피해로 이어지는 사례가 반복됩니다.
+| 기존 보청기 | FREEZE! |
+|---|---|
+| 주변 소리를 증폭 | **위험한 소리를 구분**해 알림 |
+| 소리로 전달 | **진동, 화면, 글자**로 전달 |
 
-본 프로젝트는 마이크 어레이·카메라·AI 모델로 위험을 능동적으로 분류하고
-진동(방향성)과 앱 알림으로 즉시 대응할 수 있는 보조 장치를 목표로 합니다.
+출처: 보건복지부, 2025년도 등록장애인 현황 통계
 
----
+<br>
 
-## 시스템 구성
+## 🧭 동작 흐름
 
+| 1. 수집 | 2. 분석 | 3. 전송 | 4. 알림 |
+|:---:|:---:|:---:|:---:|
+| 마이크와 카메라로<br>주변 상황 수집 | AI가 위험음, 음성,<br>후방 차량을 구분 | 분석 결과를 앱에<br>실시간으로 전송 | 진동과 앱 화면으로<br>위험 전달 |
+
+<br>
+
+## 📱 앱 주요 기능
+
+| 기능 | 설명 |
+|---|---|
+| **위험음 알림** | 사이렌, 화재경보, 차량 경적을 감지하면 화면과 푸시 알림으로 표시 |
+| **방향 표시** | 소리가 난 방향을 나침반 모양으로 표시 |
+| **음성 자막** | 주변 사람의 말을 글자로 변환해 표시 |
+| **후방 영상 기록** | 후방 카메라로 기록한 자료를 날짜별로 확인하고 다운로드 |
+
+<br>
+
+## 🔧 핵심 구현
+
+| 과제 | 해결 방법 | 기술 |
+|---|---|---|
+| 위험 알림이 금방 사라지면 놓칠 수 있음 | 위험 상태를 7초 동안 유지하고 일반 소리로 덮어쓰지 않음 | Timer |
+| 서버 연결이 끊기면 알림을 받을 수 없음 | 3초 뒤 자동으로 다시 연결하고 연결 상태를 화면에 표시 | WebSocket |
+| 이벤트마다 데이터 형식이 다름 | 위험음, 음성, 영상으로 구분해 정해진 모델로 변환 | Dart 모델 |
+| 웹과 모바일의 연결 방식이 다름 | 플랫폼별 연결 코드를 분리해 같은 화면 코드를 사용 | 조건부 import |
+
+<br>
+
+## 🏗️ 시스템 구조
+
+```mermaid
+flowchart LR
+    Mic["마이크<br/>ReSpeaker"] --> Pi["Raspberry Pi<br/>AI 분석"]
+    Cam["후방 카메라<br/>Camera V3"] --> Pi
+    Pi -->|분석 결과| EC2["서버<br/>FastAPI · AWS EC2"]
+    EC2 -->|WebSocket| App["앱<br/>Flutter"]
+    Pi -->|무선 통신| ESP["ESP32<br/>진동 모터"]
 ```
-[Respeaker Mic + RPi Cam] ──▶ [Raspberry Pi] ──▶ [AWS EC2 (FastAPI)]
-                                     │                  │
-                                     │     WebSocket    │
-                                     │                  ▼
-                                     │            [Flutter App]  ◀── 본 저장소
-                                     ▼
-                              [ESP32 ─ 진동 모터]
-```
 
-| 구성 | 역할 |
-| --- | --- |
-| Respeaker Mic | 주변 소리 수집, 방향 추정 |
-| Raspberry Pi Camera V3 | 후방 영상 촬영 |
-| Raspberry Pi | AI 추론(YAMNet / Whisper / YOLOv8) 및 서버 전송 |
-| AWS EC2 (FastAPI) | WebSocket 허브, 이벤트 브로커, 영상 저장 |
-| ESP32 | 무선 통신으로 진동 모터 제어 |
-| **Flutter App** | **실시간 위험 알림 UI, 음성 인식 결과 표시, 후방 영상 갤러리** |
+| AI 모델 | 역할 |
+|---|---|
+| **YAMNet** | 주변 소리를 분류해 사이렌, 화재경보, 차량 경적을 감지 |
+| **Whisper** | 사람의 말을 글자로 변환 |
+| **YOLOv8** | 후방 카메라 영상에서 사람과 차량을 인식 |
 
----
+<br>
 
-## 사용 AI 모델
+## 🛠️ 기술 스택
 
-- **YAMNet (Google)** — 521 종 환경음 분류. 사이렌·화재경보·차량 경적 등 위험음을 식별하고 강도(dB)·방향성을 함께 산출
-- **Whisper (OpenAI)** — 대화·이름 호출 등 음성을 텍스트로 변환
-- **YOLOv8** — 후방 카메라 영상에서 사람·차량·사물을 탐지, 위험 판정 시 자동 녹화 및 블랙박스 기록
+| 영역 | 기술 |
+|---|---|
+| **앱** | ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white) ![Dart](https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white) ![WebSocket](https://img.shields.io/badge/WebSocket-4B5563?style=flat-square) |
+| **서버** | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![AWS EC2](https://img.shields.io/badge/AWS%20EC2-FF9900?style=flat-square) |
+| **AI** | ![YAMNet](https://img.shields.io/badge/YAMNet-FF6F00?style=flat-square&logo=tensorflow&logoColor=white) ![Whisper](https://img.shields.io/badge/Whisper-412991?style=flat-square) ![YOLOv8](https://img.shields.io/badge/YOLOv8-111F68?style=flat-square&logo=ultralytics&logoColor=white) |
+| **하드웨어** | ![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-A22846?style=flat-square&logo=raspberrypi&logoColor=white) ![ESP32](https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white) ![ReSpeaker](https://img.shields.io/badge/ReSpeaker-4B5563?style=flat-square) |
 
----
+<br>
 
-## 앱 주요 기능
+## 🏆 수상
 
-- **실시간 위험음 알림** — YAMNet 결과를 받아 위험/안전 상태를 카드로 표시, 위험 시 펄스 애니메이션 + 로컬 알림
-- **방향 표시** — 컴파스 위젯이 소리가 발생한 방향을 가리킴
-- **음성 인식 자막** — Whisper 결과를 실시간 자막처럼 표시
-- **블랙박스 갤러리** — YOLOv8가 캡처한 후방 영상/이미지를 날짜별로 정리, 외부 다운로드 가능
-- **정확한 연결 인디케이터** — WebSocket 핸드셰이크 완료 시점 기준의 LIVE / CONNECTING 핍
-- **크로스플랫폼** — Android / iOS / Web 빌드 지원 (웹은 로컬 알림 제외)
+| 상훈 | 대회 | 일자 |
+|---|---|:---:|
+| **공과대학장상** | 2025 CAU 공학학술제 | 2025.12.05 |
+| **창의ICT공과대학장상** | 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 본선 | 2025.09.26 |
+| **우수상** | 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 아이디어 평가회 | 2025.09.26 |
 
----
+<br>
 
-## 빠르게 실행하기
+## 🚀 실행 방법
+
+Dart 3.8.1 이상이 포함된 Flutter SDK가 필요합니다.
 
 ```bash
 flutter pub get
-
-# 웹 데모 (Chrome)
-flutter run -d chrome
-
-# Android 디바이스/에뮬레이터
-flutter run -d android
-
-# 릴리즈 빌드
-flutter build apk            # Android
-flutter build web            # 웹 정적 산출물 → build/web
+flutter run -d chrome     # 웹
+flutter run -d android    # Android
 ```
 
-서버 엔드포인트는 [`lib/main.dart`](lib/main.dart)의 `EventViewerPage(endpoint: ...)` 에서 변경합니다.
+서버 주소는 [`lib/main.dart`](lib/main.dart)의 `EventViewerPage(endpoint: ...)`에서 변경합니다.
 
-요구 사항: Flutter SDK `^3.8.1`, Dart 3 이상.
+<details>
+<summary><b>배포용 빌드</b></summary>
 
----
+<br>
 
-## 폴더 구조
+```bash
+flutter build apk    # Android
+flutter build web    # 웹
+```
+
+</details>
+
+<details>
+<summary><b>폴더 구조</b></summary>
+
+<br>
 
 ```
 lib/
-├── main.dart                       # 앱 진입점, 테마 구성
-├── theme/
-│   └── tokens.dart                 # 디자인 토큰 (색상·반경·그라데이션)
-├── models/
-│   └── events.dart                 # Yamnet/Clova/Yolo 이벤트 모델 + JSON 파서
-├── services/
-│   ├── ws_client.dart              # WebSocket 클라이언트, 자동 재연결
-│   ├── ws_connector_io.dart        # 모바일/데스크톱 커넥터
-│   ├── ws_connector_web.dart       # 웹 커넥터 (conditional import)
-│   └── notification_service.dart   # 로컬 알림 (kIsWeb 시 스킵)
-├── pages/
-│   ├── event_viewer_page.dart      # 메인 화면: 위험음 + 음성 자막
-│   └── yolo_page.dart              # 블랙박스 갤러리
-├── widgets/
-│   ├── yamnet_card.dart            # 위험/안전 상태 카드 (펄스 + 컴파스)
-│   ├── clova_panel.dart            # 음성 인식 패널
-│   ├── yolo_card.dart              # YOLO 이미지 카드
-│   └── empty_state.dart            # 빈 상태 placeholder
-└── utils/
-    └── yolo_utils.dart             # 시간 → 파일명/날짜 키 변환
+├── main.dart     # 앱 시작점, 테마
+├── models/       # 서버에서 받은 데이터를 이벤트 모델로 변환
+├── services/     # WebSocket 연결, 푸시 알림
+├── pages/        # 메인 화면, 후방 영상 화면
+├── widgets/      # 위험음 카드, 음성 자막, 영상 카드
+├── theme/        # 색상과 디자인 설정
+└── utils/        # 날짜와 파일명 변환
 ```
 
-레이어 책임 분리:
-
-- **models/** — 서버에서 오는 JSON을 타입 안전한 Dart 객체로 변환. UI/네트워크와 분리
-- **services/** — WebSocket 연결·재연결, 로컬 알림 등 외부 통신 / 부수 효과
-- **widgets/** — 재사용 가능한 작은 UI 컴포넌트
-- **pages/** — 위젯을 조합한 한 화면 단위
-- **theme/** — 색상·반경·그라데이션 토큰 한 곳 관리
-- **utils/** — 순수 함수 헬퍼
-
----
-
-## 팀
-
-윤수현 · 김광민 · 김두형 · 이진묵 · 차다민
+</details>
