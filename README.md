@@ -9,7 +9,6 @@
 
 <p align="center">
   <img src="docs/images/concept.png" width="100%" alt="차량 경적을 감지해 벨트 진동과 앱 화면으로 알려주는 동작 개념도"><br>
-  동작 개념도 (이해를 돕기 위한 그림입니다)
 </p>
 
 <!--
