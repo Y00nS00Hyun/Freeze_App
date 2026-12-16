@@ -2,9 +2,8 @@
 
 **청각장애인에게 위험한 소리를 진동과 화면으로 알려주는 웨어러블**
 
-중앙대학교 다학제 융합 IoT 가전분야 캡스톤디자인 · Flutter 앱 레포지토리<br>
-🏆 2025 CAU 공학학술제 공과대학장상 수상<br>
 🏆 2025 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 창의ICT공과대학장상 수상<br>
+🏆 2025 CAU 공학학술제 공과대학장상 수상<br>
 📄 특허 출원
 
 <!--
@@ -88,16 +87,6 @@ flowchart LR
 | **서버** | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![AWS EC2](https://img.shields.io/badge/AWS%20EC2-FF9900?style=flat-square) |
 | **AI** | ![YAMNet](https://img.shields.io/badge/YAMNet-FF6F00?style=flat-square&logo=tensorflow&logoColor=white) ![Whisper](https://img.shields.io/badge/Whisper-412991?style=flat-square) ![YOLOv8](https://img.shields.io/badge/YOLOv8-111F68?style=flat-square&logo=ultralytics&logoColor=white) |
 | **하드웨어** | ![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-A22846?style=flat-square&logo=raspberrypi&logoColor=white) ![ESP32](https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white) ![ReSpeaker](https://img.shields.io/badge/ReSpeaker-4B5563?style=flat-square) |
-
-<br>
-
-## 🏆 수상
-
-| 상훈 | 대회 | 일자 |
-|---|---|:---:|
-| **공과대학장상** | 2025 CAU 공학학술제 | 2025.12.05 |
-| **창의ICT공과대학장상** | 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 본선 | 2025.09.26 |
-| **우수상** | 다학제 융합 IoT 가전분야 캡스톤 디자인 경진대회 아이디어 평가회 | 2025.09.26 |
 
 <br>
 
