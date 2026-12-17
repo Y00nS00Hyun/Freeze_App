@@ -29,19 +29,40 @@ class NotiService {
   /// 알림 탭 이벤트 스트림
   final StreamController<String?> onTap = StreamController<String?>.broadcast();
 
-  static const AndroidNotificationDetails _androidDetails =
+  // 위험 알림 채널: 최고 중요도, 소리·진동.
+  // 채널 ID는 이미 설치된 앱의 채널 설정을 이어 쓰도록 예전 값을 그대로 둔다.
+  static const AndroidNotificationDetails _dangerAndroid =
       AndroidNotificationDetails(
     'channel_main',
-    'Main Notifications',
-    channelDescription: '기본 알림 채널',
+    '위험 소리 알림',
+    channelDescription: '사이렌, 경적처럼 위험한 소리를 감지하면 알립니다',
     importance: Importance.max,
     priority: Priority.high,
     playSound: true,
     enableVibration: true,
   );
 
-  static const NotificationDetails _details =
-      NotificationDetails(android: _androidDetails);
+  // 음성 인식 알림 채널: 일반 중요도, 진동 없음.
+  // 진동으로 알림을 받는 사용자가 위험 알림과 헷갈리지 않게 한다.
+  static const AndroidNotificationDetails _speechAndroid =
+      AndroidNotificationDetails(
+    'channel_speech',
+    '음성 인식 알림',
+    channelDescription: '주변 사람의 말을 글자로 바꿔 알립니다',
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+    enableVibration: false,
+  );
+
+  static const NotificationDetails _dangerDetails =
+      NotificationDetails(android: _dangerAndroid);
+  static const NotificationDetails _speechDetails =
+      NotificationDetails(android: _speechAndroid);
+
+  static NotificationDetails _detailsOf(NotiKind kind) => switch (kind) {
+        NotiKind.danger => _dangerDetails,
+        NotiKind.speech => _speechDetails,
+      };
 
   /// 초기화 (main.dart에서 앱 시작 전에 호출)
   Future<void> init() async {
@@ -79,7 +100,7 @@ class NotiService {
     required String body,
     String? payload,
   }) =>
-      _plugin.show(kind.id, title, body, _details, payload: payload);
+      _plugin.show(kind.id, title, body, _detailsOf(kind), payload: payload);
 
   /// n초 뒤 알림
   Future<void> showAfter({
@@ -93,7 +114,7 @@ class NotiService {
         title,
         body,
         tz.TZDateTime.now(tz.local).add(after),
-        _details,
+        _dangerDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: payload,
       );
@@ -110,7 +131,7 @@ class NotiService {
         title,
         body,
         interval,
-        _details,
+        _dangerDetails,
         payload: payload,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
