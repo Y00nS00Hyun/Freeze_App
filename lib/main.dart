@@ -46,7 +46,7 @@ class MyApp extends StatelessWidget {
     );
 
     return MaterialApp(
-      title: 'Sound Sense',
+      title: 'FREEZE!',
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

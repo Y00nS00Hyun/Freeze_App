@@ -1,6 +1,6 @@
 {
-    "name": "freeze_app",
-    "short_name": "freeze_app",
+    "name": "FREEZE!",
+    "short_name": "FREEZE!",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

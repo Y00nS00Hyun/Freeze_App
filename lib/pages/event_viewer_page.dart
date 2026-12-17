@@ -355,7 +355,7 @@ class BrandMark extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Text(
-          'Sound Sense',
+          'FREEZE!',
           style: GoogleFonts.inter(
             fontSize: 15,
             fontWeight: FontWeight.w700,
