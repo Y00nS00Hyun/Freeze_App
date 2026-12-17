@@ -132,8 +132,7 @@ class _YoloPageState extends State<YoloPage> {
   List<_Row> _buildRows() {
     final visible = <(YoloEvent, String, String?)>[];
     for (final y in widget.items) {
-      final rawLabel = y.label.trim();
-      if (rawLabel.isEmpty || rawLabel.toLowerCase() == 'null') continue;
+      if (!showInPhotoList(y)) continue;
 
       final imageUrl = _normalizeUrl(_pickDisplayImage(y));
       if (imageUrl == null || !(Uri.tryParse(imageUrl)?.hasScheme ?? false)) continue;
