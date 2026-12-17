@@ -21,6 +21,25 @@ void main() {
     expect(find.text('Siren'), findsOneWidget);
   });
 
+  // 서버가 실제로 보내는 라벨 (danger 없이 label·confidence만)
+  testWidgets('"사이렌"·"경보/알람"은 "위험 감지"와 라벨을 그대로 보여 준다', (tester) async {
+    for (final label in ['사이렌', '경보/알람']) {
+      await pumpCard(tester, fromServer({'label': label, 'confidence': 0.8}));
+
+      expect(find.text('위험 감지'), findsOneWidget, reason: label);
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+  });
+
+  testWidgets('"safe"·"no-audio"는 "안전 상태"로 보여 준다', (tester) async {
+    for (final label in ['safe', 'no-audio']) {
+      await pumpCard(tester, fromServer({'label': label, 'confidence': 0.9}));
+
+      expect(find.text('안전 상태'), findsOneWidget, reason: label);
+      expect(find.text('위험 감지'), findsNothing, reason: label);
+    }
+  });
+
   // 예전에는 카드가 알림과 다른 기준을 써서, 아래 경우 알림은 안 가는데
   // 화면만 위험으로 보였다.
   final notDanger = <String, YamnetEvent>{

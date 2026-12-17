@@ -5,6 +5,41 @@ import 'package:freeze_app/models/danger_rule.dart';
 import '../support/yamnet.dart';
 
 void main() {
+  group('서버가 실제로 보내는 메시지 (danger 없이 label·confidence만)', () {
+    test('"사이렌"과 "경보/알람"은 위험이다', () {
+      expect(
+        DangerRule.isDanger(fromServer({'label': '사이렌', 'confidence': 0.82})),
+        isTrue,
+      );
+      expect(
+        DangerRule.isDanger(fromServer({'label': '경보/알람', 'confidence': 0.75})),
+        isTrue,
+      );
+    });
+
+    test('"safe"와 "no-audio"는 위험이 아니다', () {
+      expect(
+        DangerRule.isDanger(fromServer({'label': 'safe', 'confidence': 0.95})),
+        isFalse,
+      );
+      expect(
+        DangerRule.isDanger(fromServer({'label': 'no-audio', 'confidence': 1.0})),
+        isFalse,
+      );
+    });
+
+    test('위험 라벨이어도 신뢰도가 0.30 미만이면 위험이 아니다', () {
+      expect(
+        DangerRule.isDanger(fromServer({'label': '사이렌', 'confidence': 0.29})),
+        isFalse,
+      );
+      expect(
+        DangerRule.isDanger(fromServer({'label': '경보/알람', 'confidence': 0.1})),
+        isFalse,
+      );
+    });
+  });
+
   group('DangerRule.isDanger', () {
     test('서버 판단이 없으면 비위험 키워드가 없는 라벨을 위험으로 본다', () {
       for (final label in ['Siren', 'Car horn', 'Fire alarm', '사이렌']) {

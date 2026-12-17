@@ -13,11 +13,12 @@ class DangerRule {
   /// 신뢰도가 이 값보다 낮으면 위험으로 보지 않는다.
   static const double minConfidence = 0.30;
 
-  /// 라벨에 들어 있으면 위험이 아닌 것으로 보는 키워드 (음성류, 무음, 안전)
+  /// 라벨에 들어 있으면 위험이 아닌 것으로 보는 키워드
+  /// (음성류, 무음, 안전, 서버의 소리 없음 라벨 no-audio)
   static const Set<String> nonDangerKeywords = {
     'speech', 'talking', 'conversation', 'narration', 'monologue',
     'debate', 'dialogue', 'chant', 'narrator', 'singing', 'silence', 'safe',
-    '안전',
+    '안전', 'no-audio',
   };
 
   /// 서버가 보낸 라벨을 비교할 수 있게 정리한다.
