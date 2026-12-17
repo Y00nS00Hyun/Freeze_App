@@ -101,11 +101,13 @@ Flutter 3.35 이상이 필요합니다.
 
 ```bash
 flutter pub get
-flutter run -d chrome     # 웹
-flutter run -d android    # Android
+flutter run -d chrome     # 웹 (같은 컴퓨터의 서버에 연결)
+flutter run -d android --dart-define="WS_ENDPOINT=ws://192.168.0.10:8000/ws/app?topic=public"    # Android
 ```
 
-서버 주소는 [`lib/main.dart`](lib/main.dart)의 `EventViewerPage(endpoint: ...)`에서 변경합니다.
+서버 주소는 `--dart-define="WS_ENDPOINT=..."`로 넘깁니다. 예시의 `192.168.0.10` 자리에 서버 주소를 넣습니다.<br>
+넘기지 않으면 같은 컴퓨터에서 띄운 서버(`ws://localhost:8000/ws/app?topic=public`)에 연결합니다.<br>
+휴대폰에서는 `localhost`가 휴대폰 자신을 가리키므로 서버 주소를 꼭 넘겨야 합니다.
 
 <details>
 <summary><b>배포용 빌드</b></summary>
@@ -113,8 +115,8 @@ flutter run -d android    # Android
 <br>
 
 ```bash
-flutter build apk    # Android
-flutter build web    # 웹
+flutter build apk --dart-define="WS_ENDPOINT=ws://192.168.0.10:8000/ws/app?topic=public"    # Android
+flutter build web --dart-define="WS_ENDPOINT=ws://192.168.0.10:8000/ws/app?topic=public"    # 웹
 ```
 
 </details>
@@ -127,6 +129,7 @@ flutter build web    # 웹
 ```
 lib/
 ├── main.dart     # 앱 시작점, 테마
+├── config.dart   # 서버 주소 (WS_ENDPOINT)
 ├── models/       # 서버에서 받은 데이터를 이벤트 모델로 변환
 ├── services/     # WebSocket 연결, 푸시 알림
 ├── pages/        # 메인 화면, 후방 영상 화면
