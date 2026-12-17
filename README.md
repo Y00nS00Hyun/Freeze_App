@@ -97,7 +97,7 @@ flowchart LR
 
 ## 🚀 실행 방법
 
-Dart 3.8.1 이상이 포함된 Flutter SDK가 필요합니다.
+Flutter 3.35 이상이 필요합니다.
 
 ```bash
 flutter pub get
