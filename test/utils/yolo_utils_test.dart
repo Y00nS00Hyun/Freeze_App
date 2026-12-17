@@ -108,6 +108,56 @@ void main() {
       expect(showInPhotoList(e), isFalse);
     });
 
+    // Recorder.maybe_stop: 녹화가 끝나면 broadcast_info로 label에 yolo_recording_done을 넣어 보낸다
+    test('녹화 종료(label: yolo_recording_done)는 숨긴다', () {
+      final e = yoloFromServer({
+        'type': 'event',
+        'topic': 'public',
+        'ts': 1797482128696,
+        'event': 'info',
+        'source': 'yolo',
+        'direction': -1,
+        'label': 'yolo_recording_done',
+        'confidence': 1.0,
+        'dbfs': -120.0,
+        'ms': 0,
+        'angle': -1,
+        'strength': 100,
+        'files': {'video_url': clipUrl},
+      });
+
+      expect(e.label, 'yolo_recording_done');
+      expect(e.file, clipUrl);
+      expect(showInPhotoList(e), isFalse);
+    });
+
+    test('녹화 종료 라벨은 대소문자나 앞뒤 공백이 달라도 숨긴다', () {
+      for (final label in ['YOLO_RECORDING_DONE', ' yolo_recording_done ']) {
+        final e = yoloFromServer({
+          'source': 'yolo',
+          'event': 'info',
+          'label': label,
+          'files': {'video_url': clipUrl},
+        });
+
+        expect(showInPhotoList(e), isFalse, reason: '"$label"');
+      }
+    });
+
+    // 같은 때 바로 보내는 recording_done 메시지에는 라벨이 없다
+    test('녹화 종료(type: recording_done)도 숨긴다', () {
+      final e = yoloFromServer({
+        'type': 'recording_done',
+        'source': 'yolo',
+        'ts': 1797482128696,
+        'file': clipUrl,
+        'time': 1797482128,
+        'files': {'video_url': clipUrl},
+      });
+
+      expect(showInPhotoList(e), isFalse);
+    });
+
     test('라벨이 있는 YOLO 이벤트는 지금처럼 보여 준다', () {
       final e = yoloFromServer({
         'source': 'yolo',
