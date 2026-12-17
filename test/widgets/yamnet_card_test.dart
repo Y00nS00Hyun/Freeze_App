@@ -1,4 +1,6 @@
 // test/widgets/yamnet_card_test.dart
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freeze_app/models/danger_rule.dart';
@@ -98,6 +100,71 @@ void main() {
 
     expect(find.text('위험 감지'), findsOneWidget);
     expect(find.text('사이렌'), findsOneWidget);
+  });
+
+  group('방향 표시 (서버는 항상 도 단위로 보낸다)', () {
+    Future<void> pumpDirection(WidgetTester tester, num? direction) {
+      return pumpCard(
+        tester,
+        fromServer(
+          {'label': '사이렌', 'confidence': 0.8, 'direction': direction},
+        ),
+      );
+    }
+
+    testWidgets('6 이하의 작은 각도도 도로 읽는다 (3도를 172도로 보이지 않는다)', (tester) async {
+      await pumpDirection(tester, 3);
+
+      expect(find.text('3°'), findsOneWidget);
+      expect(find.text('172°'), findsNothing);
+    });
+
+    testWidgets('숫자는 그대로 도로 보여 준다', (tester) async {
+      for (final (direction, shown) in [
+        (0, '0°'),
+        (6, '6°'),
+        (90, '90°'),
+        (359, '359°'),
+      ]) {
+        await pumpDirection(tester, direction);
+
+        expect(find.text(shown), findsOneWidget, reason: '$direction');
+      }
+    });
+
+    testWidgets('360도 이상은 한 바퀴를 뺀 각도로 보여 준다', (tester) async {
+      await pumpDirection(tester, 370);
+
+      expect(find.text('10°'), findsOneWidget);
+    });
+
+    testWidgets('나침반 화살표도 같은 각도를 가리킨다', (tester) async {
+      await pumpDirection(tester, 3);
+
+      // 스크롤 영역도 Transform을 쓰므로 화살표 아이콘을 돌리는 것만 찾는다.
+      final transform = tester.widget<Transform>(
+        find.byWidgetPredicate((w) => w is Transform && w.child is Icon),
+      );
+      final m = transform.transform.storage;
+      final rotationDeg = math.atan2(m[1], m[0]) * 180 / math.pi;
+      // 화살표는 -(방향 + 90)도만큼 돌린다.
+      expect(rotationDeg, closeTo(-93, 0.001));
+    });
+
+    testWidgets('음수는 "방향 모름"으로 보여 준다', (tester) async {
+      await pumpDirection(tester, -1);
+
+      expect(find.text('방향'), findsOneWidget);
+      expect(find.text('모름'), findsOneWidget);
+      expect(find.textContaining('°'), findsNothing);
+      expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
+    });
+
+    testWidgets('방향 값이 없으면 방향 칸을 보여 주지 않는다', (tester) async {
+      await pumpDirection(tester, null);
+
+      expect(find.text('방향'), findsNothing);
+    });
   });
 
   testWidgets('JSON 문자열 라벨은 정리한 라벨로 보여 준다', (tester) async {

@@ -20,29 +20,6 @@ class YamnetCard extends StatelessWidget {
     return label.isEmpty ? '대기 중' : label;
   }
 
-  static double? _parseDirection(dynamic dir) {
-    if (dir == null) return null;
-    if (dir is num) {
-      final v = dir.toDouble();
-      final isRad = v.abs() <= 2 * math.pi + 1e-6;
-      return isRad ? (v * 180.0 / math.pi) : v;
-    }
-    if (dir is String) {
-      final direct = double.tryParse(dir);
-      if (direct != null) return direct;
-      final m = RegExp(
-        r'(-?\d+(?:\.\d+)?)\s*(deg|°|rad)?',
-        caseSensitive: false,
-      ).firstMatch(dir);
-      if (m != null) {
-        final v = double.parse(m.group(1)!);
-        final unit = (m.group(2) ?? 'deg').toLowerCase();
-        return unit.contains('rad') ? (v * 180.0 / math.pi) : v;
-      }
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final e = event;
@@ -50,10 +27,11 @@ class YamnetCard extends StatelessWidget {
 
     final label = DangerRule.normalizeLabel(e.label);
 
-    final rawDirDeg = _parseDirection(e.direction);
-    final dirDeg = (rawDirDeg == null || !rawDirDeg.isFinite)
-        ? null
-        : ((rawDirDeg % 360) + 360) % 360;
+    // 서버는 방향을 항상 도(degree) 단위로 보낸다.
+    // 값이 없으면 방향 칸을 숨기고, 음수면 "방향 모름"으로 보여 준다.
+    final dir = e.direction?.toDouble();
+    final showDirection = dir != null && dir.isFinite;
+    final dirDeg = (dir != null && dir.isFinite && dir >= 0) ? dir % 360 : null;
 
     final isDanger = DangerRule.isDanger(e);
     final titleText = isDanger ? _labelKo(label) : '안전';
@@ -104,7 +82,7 @@ class YamnetCard extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            if (dirDeg != null) ...[
+            if (showDirection) ...[
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -135,7 +113,7 @@ class YamnetCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${dirDeg.toStringAsFixed(0)}°',
+                          dirDeg == null ? '모름' : '${dirDeg.round() % 360}°',
                           style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -292,11 +270,14 @@ class _PulseIconState extends State<_PulseIcon>
 
 class _Compass extends StatelessWidget {
   const _Compass({required this.angleDeg, required this.color});
-  final double angleDeg;
+
+  /// null이면 방향을 모르는 것이라 화살표 대신 물음표를 보여 준다.
+  final double? angleDeg;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final angle = angleDeg;
     return Container(
       width: 72,
       height: 72,
@@ -306,12 +287,18 @@ class _Compass extends StatelessWidget {
         border: Border.all(color: AppColors.border, width: 1.5),
       ),
       alignment: Alignment.center,
-      child: Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..rotateZ(-(angleDeg + 90) * math.pi / 180.0),
-        child: Icon(Icons.arrow_forward_rounded, color: color, size: 34),
-      ),
+      child: angle == null
+          ? const Icon(
+              Icons.question_mark_rounded,
+              color: AppColors.textMuted,
+              size: 30,
+            )
+          : Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..rotateZ(-(angle + 90) * math.pi / 180.0),
+              child: Icon(Icons.arrow_forward_rounded, color: color, size: 34),
+            ),
     );
   }
 }
