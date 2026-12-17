@@ -1,43 +1,17 @@
 // lib/widgets/yamnet_card.dart
-import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../models/danger_rule.dart';
 import '../models/events.dart';
 import '../theme/tokens.dart';
 
-/// YAMNet 이벤트 표시 카드 (위험 라벨은 7초간 유지)
-class YamnetCard extends StatefulWidget {
+/// YAMNet 이벤트 표시 카드.
+///
+/// 위험 여부는 [DangerRule]로만 판단한다. 위험 카드를 7초간 유지하는 일은
+/// 이 카드를 띄우는 EventViewerPage가 맡는다.
+class YamnetCard extends StatelessWidget {
   const YamnetCard({super.key, this.event});
   final YamnetEvent? event;
-
-  static const Duration _delayHold = Duration(seconds: 7);
-
-  // 일부 서버 응답이 '{label: x, conf: y}' 형태의 문자열 라벨을 보내는 경우 대비
-  static String _normalizeLabel(String rawLabel) {
-    final s = rawLabel.trim();
-    if (s.startsWith('{')) {
-      try {
-        final decoded = jsonDecode(s);
-        if (decoded is Map) {
-          return _stripQuotes((decoded['label'] ?? rawLabel).toString());
-        }
-      } catch (_) {
-        // 무시: 일반 문자열로 처리
-      }
-    }
-    return _stripQuotes(s);
-  }
-
-  static String _stripQuotes(String v) {
-    final s = v.trim();
-    if (s.length >= 2 &&
-        ((s.startsWith('"') && s.endsWith('"')) ||
-            (s.startsWith("'") && s.endsWith("'")))) {
-      return s.substring(1, s.length - 1).trim();
-    }
-    return s;
-  }
 
   static String _labelKo(String label) {
     final s = label.trim().toLowerCase();
@@ -46,96 +20,7 @@ class YamnetCard extends StatefulWidget {
     return label.isEmpty ? '대기 중' : label;
   }
 
-  static bool _isNonDanger(String label) {
-    final s = label.trim().toLowerCase();
-    return s == 'safe' || s == '안전';
-  }
-
-  static bool _shouldDelay(String label) {
-    final s = label.trim().toLowerCase();
-    return s == '사이렌' || s == '경적소리' || s == 'horn' || s == 'car horn';
-  }
-
-  @override
-  State<YamnetCard> createState() => _YamnetCardState();
-}
-
-class _YamnetCardState extends State<YamnetCard>
-    with AutomaticKeepAliveClientMixin {
-  DateTime? _dangerUntil;
-  Timer? _tick;
-  String? _lastDangerKo;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    _applyEvent(widget.event);
-  }
-
-  @override
-  void didUpdateWidget(covariant YamnetCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.event != widget.event) {
-      _applyEvent(widget.event);
-    }
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
-  }
-
-  void _applyEvent(YamnetEvent? e) {
-    if (e == null) {
-      _startOrStopTicker();
-      setState(() {});
-      return;
-    }
-
-    final label = YamnetCard._normalizeLabel(e.label);
-    final isDanger = e.danger ?? !YamnetCard._isNonDanger(label);
-
-    if (isDanger) {
-      _lastDangerKo = YamnetCard._labelKo(label);
-    }
-
-    if (YamnetCard._shouldDelay(label)) {
-      final now = DateTime.now();
-      if (_dangerUntil == null || now.isAfter(_dangerUntil!)) {
-        _dangerUntil = now.add(YamnetCard._delayHold);
-      }
-    }
-
-    _startOrStopTicker();
-    setState(() {});
-  }
-
-  bool get _isDelayActive {
-    final until = _dangerUntil;
-    return until != null && DateTime.now().isBefore(until);
-  }
-
-  void _startOrStopTicker() {
-    if (_isDelayActive && _tick == null) {
-      _tick = Timer.periodic(const Duration(milliseconds: 250), (_) {
-        if (!mounted) return;
-        if (!_isDelayActive) {
-          _tick?.cancel();
-          _tick = null;
-        }
-        setState(() {});
-      });
-    } else if (!_isDelayActive && _tick != null) {
-      _tick?.cancel();
-      _tick = null;
-    }
-  }
-
-  double? _parseDirection(dynamic dir) {
+  static double? _parseDirection(dynamic dir) {
     if (dir == null) return null;
     if (dir is num) {
       final v = dir.toDouble();
@@ -160,30 +45,21 @@ class _YamnetCardState extends State<YamnetCard>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-
-    final e = widget.event;
+    final e = event;
     if (e == null) return const SizedBox.shrink();
 
-    final label = YamnetCard._normalizeLabel(e.label);
+    final label = DangerRule.normalizeLabel(e.label);
 
     final rawDirDeg = _parseDirection(e.direction);
     final dirDeg = (rawDirDeg == null || !rawDirDeg.isFinite)
         ? null
         : ((rawDirDeg % 360) + 360) % 360;
 
-    final ko = YamnetCard._labelKo(label);
-    final isNonDanger = YamnetCard._isNonDanger(label);
-    final isDanger = e.danger ?? !isNonDanger;
-    final effectiveIsDanger = _isDelayActive ? true : isDanger;
+    final isDanger = DangerRule.isDanger(e);
+    final titleText = isDanger ? _labelKo(label) : '안전';
 
-    final titleText = effectiveIsDanger
-        ? (_isDelayActive && isNonDanger ? (_lastDangerKo ?? ko) : ko)
-        : '안전';
-
-    final accent = effectiveIsDanger ? AppColors.danger : AppColors.success;
-    final accentSoft =
-        effectiveIsDanger ? AppColors.dangerSoft : AppColors.successSoft;
+    final accent = isDanger ? AppColors.danger : AppColors.success;
+    final accentSoft = isDanger ? AppColors.dangerSoft : AppColors.successSoft;
 
     return Container(
       width: double.infinity,
@@ -207,7 +83,7 @@ class _YamnetCardState extends State<YamnetCard>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _StatusPill(
-              text: effectiveIsDanger ? '위험 감지' : '안전 상태',
+              text: isDanger ? '위험 감지' : '안전 상태',
               color: accent,
               soft: accentSoft,
             ),
@@ -215,7 +91,7 @@ class _YamnetCardState extends State<YamnetCard>
             _PulseIcon(
               color: accent,
               soft: accentSoft,
-              isDanger: effectiveIsDanger,
+              isDanger: isDanger,
             ),
             const SizedBox(height: 16),
             Text(

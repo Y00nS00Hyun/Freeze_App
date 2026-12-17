@@ -1,0 +1,67 @@
+// lib/models/danger_rule.dart
+import 'dart:convert';
+
+import 'events.dart';
+
+/// YAMNet 이벤트의 위험 판단 기준.
+///
+/// 알림과 7초 유지(EventViewerPage), 화면 표시(YamnetCard)가 모두 이 기준만
+/// 쓴다. 두 곳의 판단이 어긋나지 않도록 기준은 여기 한 곳에만 둔다.
+class DangerRule {
+  DangerRule._();
+
+  /// 신뢰도가 이 값보다 낮으면 위험으로 보지 않는다.
+  static const double minConfidence = 0.30;
+
+  /// 라벨에 들어 있으면 위험이 아닌 것으로 보는 키워드 (음성류, 무음, 안전)
+  static const Set<String> nonDangerKeywords = {
+    'speech', 'talking', 'conversation', 'narration', 'monologue',
+    'debate', 'dialogue', 'chant', 'narrator', 'singing', 'silence', 'safe',
+    '안전',
+  };
+
+  /// 서버가 보낸 라벨을 비교할 수 있게 정리한다.
+  ///
+  /// 일부 서버 응답은 라벨 자리에 '{"label": "x", "conf": y}' 같은 JSON
+  /// 문자열이나 따옴표로 감싼 문자열을 보낸다.
+  static String normalizeLabel(String rawLabel) {
+    final s = rawLabel.trim();
+    if (s.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(s);
+        if (decoded is Map) {
+          return _stripQuotes((decoded['label'] ?? rawLabel).toString());
+        }
+      } catch (_) {
+        // 무시: 일반 문자열로 처리
+      }
+    }
+    return _stripQuotes(s);
+  }
+
+  static String _stripQuotes(String v) {
+    final s = v.trim();
+    if (s.length >= 2 &&
+        ((s.startsWith('"') && s.endsWith('"')) ||
+            (s.startsWith("'") && s.endsWith("'")))) {
+      return s.substring(1, s.length - 1).trim();
+    }
+    return s;
+  }
+
+  /// 라벨에 [nonDangerKeywords] 중 하나라도 들어 있으면 true
+  static bool isNonDangerLabel(String label) {
+    final s = normalizeLabel(label).toLowerCase();
+    return nonDangerKeywords.any(s.contains);
+  }
+
+  /// [e]가 위험한 소리인지 판단한다.
+  ///
+  /// 1. 신뢰도가 [minConfidence]보다 낮으면 위험이 아니다.
+  /// 2. 서버가 `danger` 값을 보냈으면 그 값을 따른다.
+  /// 3. 아니면 라벨에 [nonDangerKeywords]가 없을 때 위험으로 본다.
+  static bool isDanger(YamnetEvent e) {
+    if (e.confidence < minConfidence) return false;
+    return e.danger ?? !isNonDangerLabel(e.label);
+  }
+}

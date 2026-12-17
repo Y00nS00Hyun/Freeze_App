@@ -1,0 +1,64 @@
+// test/widgets/yamnet_card_test.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:freeze_app/models/danger_rule.dart';
+import 'package:freeze_app/models/events.dart';
+import 'package:freeze_app/widgets/yamnet_card.dart';
+
+import '../support/yamnet.dart';
+
+Future<void> pumpCard(WidgetTester tester, YamnetEvent event) {
+  return tester.pumpWidget(
+    MaterialApp(home: Scaffold(body: YamnetCard(event: event))),
+  );
+}
+
+void main() {
+  testWidgets('위험 소리는 "위험 감지"와 라벨을 보여 준다', (tester) async {
+    await pumpCard(tester, yam('Siren', confidence: 0.8));
+
+    expect(find.text('위험 감지'), findsOneWidget);
+    expect(find.text('Siren'), findsOneWidget);
+  });
+
+  // 예전에는 카드가 알림과 다른 기준을 써서, 아래 경우 알림은 안 가는데
+  // 화면만 위험으로 보였다.
+  final notDanger = <String, YamnetEvent>{
+    '음성 라벨': yam('Speech'),
+    '신뢰도 0.30 미만 경적': yam('Car horn', confidence: 0.2),
+    '서버가 위험 아님으로 보낸 horn': yam('horn', danger: false),
+  };
+  notDanger.forEach((name, event) {
+    testWidgets('$name은 "안전 상태"로 보여 준다', (tester) async {
+      await pumpCard(tester, event);
+
+      expect(find.text('안전 상태'), findsOneWidget);
+      expect(find.text('위험 감지'), findsNothing);
+    });
+  });
+
+  testWidgets('카드의 위험 표시는 DangerRule.isDanger와 항상 같다', (tester) async {
+    final events = [
+      yam('Siren'),
+      yam('Speech'),
+      yam('안전'),
+      yam('safe'),
+      yam('Car horn', confidence: 0.2),
+      yam('horn', danger: false),
+      yam('Speech', danger: true),
+      yam('{"label": "Siren", "conf": 0.9}'),
+    ];
+
+    for (final e in events) {
+      await pumpCard(tester, e);
+      final shownAsDanger = find.text('위험 감지').evaluate().isNotEmpty;
+      expect(shownAsDanger, DangerRule.isDanger(e), reason: e.label);
+    }
+  });
+
+  testWidgets('JSON 문자열 라벨은 정리한 라벨로 보여 준다', (tester) async {
+    await pumpCard(tester, yam('{"label": "Siren", "conf": 0.9}'));
+
+    expect(find.text('Siren'), findsOneWidget);
+  });
+}

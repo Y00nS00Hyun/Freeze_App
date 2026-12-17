@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../models/danger_rule.dart';
 import '../models/events.dart';
 import '../services/ws_client.dart';
 import '../services/notification_service.dart';
@@ -19,17 +20,10 @@ class EventViewerPage extends StatefulWidget {
 }
 
 class _EventViewerPageState extends State<EventViewerPage> {
-  static const double _minConfidence = 0.30;
   static const Duration _dangerHold = Duration(seconds: 7);
   static const Duration _yamNotiCooldown = Duration(seconds: 3);
   static const Duration _clovaNotiCooldown = Duration(seconds: 2);
   static const int _maxYoloHistory = 100;
-
-  // 비위험으로 간주할 라벨 키워드 (음성류 / safe)
-  static const Set<String> _nonDangerKeywords = {
-    'speech', 'talking', 'conversation', 'narration', 'monologue',
-    'debate', 'dialogue', 'chant', 'narrator', 'singing', 'silence', 'safe',
-  };
 
   late final WsClient _ws;
 
@@ -104,13 +98,14 @@ class _EventViewerPageState extends State<EventViewerPage> {
 
   // ── YAMNet ────────────────────────────────────────────────────────
   void _onYamnet(YamnetEvent e) {
-    final label = e.label.trim().isEmpty ? 'Unknown' : e.label.trim();
-    final isDanger =
-        (e.danger ?? !_isNonDanger(label)) && e.confidence >= _minConfidence;
+    final normalized = DangerRule.normalizeLabel(e.label);
+    final label = normalized.isEmpty ? 'Unknown' : normalized;
+    final evt = e.copyWith(label: label);
+    final isDanger = DangerRule.isDanger(evt);
 
     if (_isHolding && !isDanger) return;
 
-    _yam = e.copyWith(label: label);
+    _yam = evt;
 
     if (isDanger) {
       _holdYam = _yam;
@@ -147,11 +142,6 @@ class _EventViewerPageState extends State<EventViewerPage> {
       title: '⚠️ 비상 상황 감지',
       body: '$label · 신뢰도 ${(conf * 100).toStringAsFixed(0)}%',
     );
-  }
-
-  static bool _isNonDanger(String label) {
-    final s = label.toLowerCase();
-    return _nonDangerKeywords.any(s.contains);
   }
 
   // ── Clova ─────────────────────────────────────────────────────────
