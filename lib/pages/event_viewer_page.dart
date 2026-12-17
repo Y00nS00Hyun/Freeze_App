@@ -38,6 +38,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
   YamnetEvent? _yam;
   YamnetEvent? _holdYam;
   ClovaEvent? _clova;
+  DateTime? _clovaAt; // 앱이 마지막 자막을 받은 시각
   final List<YoloEvent> _yolos = [];
   final Set<String> _yoloKeys = {};
 
@@ -82,7 +83,10 @@ class _EventViewerPageState extends State<EventViewerPage> {
     if (evt is YamnetEvent) {
       _onYamnet(evt);
     } else if (evt is ClovaEvent) {
-      setState(() => _clova = evt);
+      setState(() {
+        _clova = evt;
+        _clovaAt = DateTime.now();
+      });
       _maybeNotifyClova(evt.text);
     } else if (evt is YoloEvent) {
       _onYolo(evt);
@@ -99,6 +103,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
       } else {
         // 연결이 끊기면 마지막 판정은 지금 상황이 아니므로 지운다.
         // 유지 중인 위험 카드는 남은 시간만 보여 주고, 그 뒤엔 연결 상태 카드가 나온다.
+        // 자막은 지우지 않는다. ClovaPanel이 받은 시각과 함께 흐리게 보여 준다.
         _yam = null;
         _signalWatch.stop();
       }
@@ -310,7 +315,11 @@ class _EventViewerPageState extends State<EventViewerPage> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 20),
-                      child: ClovaPanel(event: _clova),
+                      child: ClovaPanel(
+                        event: _clova,
+                        receivedAt: _clovaAt,
+                        connected: connected,
+                      ),
                     ),
                   ),
                 ],
