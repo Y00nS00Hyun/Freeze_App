@@ -11,13 +11,11 @@
   <img src="docs/images/concept.png" width="100%" alt="차량 경적을 감지해 벨트 진동과 앱 화면으로 알려주는 동작 개념도"><br>
 </p>
 
-<!--
-앱 화면을 docs/images/ 폴더에 올린 뒤, 이 주석의 시작과 끝 표시를 지우면 아래 표가 보입니다.
-
 | 대기 | 위험 감지 | 음성 자막 | 후방 영상 |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/images/idle.png" width="180" alt="대기 화면"> | <img src="docs/images/danger.png" width="180" alt="위험 감지 화면"> | <img src="docs/images/speech.png" width="180" alt="음성 자막 화면"> | <img src="docs/images/gallery.png" width="180" alt="후방 영상 화면"> |
--->
+
+AI 모델 대신 예시 데이터를 넣어 실행한 화면입니다.
 
 <br>
 
@@ -49,7 +47,7 @@
 |---|---|
 | **위험음 알림** | 사이렌, 화재경보, 차량 경적을 감지하면 화면과 푸시 알림으로 표시 |
 | **방향 표시** | 소리가 난 방향을 나침반 모양으로 표시 |
-| **음성 자막** | 주변 사람의 말을 글자로 변환해 표시 |
+| **음성 자막** | 등록한 이름이나 '불이야', '도와줘' 같은 말이 들리면 그 문장을 글자로 표시 |
 | **후방 영상 기록** | 후방 카메라로 기록한 자료를 날짜별로 확인하고 다운로드 |
 
 <br>
@@ -62,6 +60,8 @@
 | 서버 연결이 끊기면 알림을 받을 수 없음 | 3초 뒤 자동으로 다시 연결하고 연결 상태를 화면에 표시 | WebSocket |
 | 이벤트마다 데이터 형식이 다름 | 위험음, 음성, 영상으로 구분해 정해진 모델로 변환 | Dart 모델 |
 | 웹과 모바일의 연결 방식이 다름 | 플랫폼별 연결 코드를 분리해 같은 화면 코드를 사용 | 조건부 import |
+| 소리 신호가 끊겨도 화면에 "안전"이 남을 수 있음 | 5초 동안 신호가 없으면 "소리 신호를 확인할 수 없어요"로 표시 | Timer |
+| 화면과 알림의 위험 기준이 서로 다를 수 있음 | 판단 기준을 한 곳으로 합치고 테스트로 확인 | 단위 테스트 |
 
 <br>
 
@@ -69,11 +69,11 @@
 
 ```mermaid
 flowchart LR
-    Mic["마이크<br/>ReSpeaker"] --> Pi["Raspberry Pi<br/>AI 분석"]
+    Mic["마이크<br/>ReSpeaker"] --> Pi["Raspberry Pi<br/>소리·영상 전송"]
     Cam["후방 카메라<br/>Camera V3"] --> Pi
-    Pi -->|분석 결과| EC2["서버<br/>FastAPI · AWS EC2"]
+    Pi -->|WebSocket| EC2["서버 · AI 분석<br/>FastAPI · AWS EC2"]
     EC2 -->|WebSocket| App["앱<br/>Flutter"]
-    Pi -->|무선 통신| ESP["ESP32<br/>진동 모터"]
+    EC2 -->|WebSocket| ESP["ESP32<br/>진동 모터"]
 ```
 
 | AI 모델 | 역할 |
