@@ -7,6 +7,7 @@ import '../models/events.dart';
 import '../services/ws_client.dart';
 import '../services/notification_service.dart';
 import '../theme/tokens.dart';
+import '../utils/cooldown.dart';
 import '../widgets/yamnet_card.dart';
 import '../widgets/clova_panel.dart';
 import 'yolo_page.dart';
@@ -21,7 +22,6 @@ class EventViewerPage extends StatefulWidget {
 
 class _EventViewerPageState extends State<EventViewerPage> {
   static const Duration _dangerHold = Duration(seconds: 7);
-  static const Duration _yamNotiCooldown = Duration(seconds: 3);
   static const Duration _clovaNotiCooldown = Duration(seconds: 2);
   static const int _maxYoloHistory = 100;
 
@@ -38,9 +38,8 @@ class _EventViewerPageState extends State<EventViewerPage> {
 
   String _wsState = 'connecting';
 
-  // YAMNet 위험 알림 쿨다운
-  String? _lastYamNotiKey;
-  DateTime _lastYamNotiAt = DateTime.fromMillisecondsSinceEpoch(0);
+  // YAMNet 위험 알림 쿨다운: 같은 소리는 3초에 한 번만 알린다
+  final Cooldown _yamNotiCooldown = Cooldown(const Duration(seconds: 3));
 
   // Clova 알림 쿨다운
   String? _lastClovaText;
@@ -123,26 +122,21 @@ class _EventViewerPageState extends State<EventViewerPage> {
         });
       });
 
-      _notifyYamnetDanger(label, e.confidence, e.ms);
+      _notifyYamnetDanger(evt);
     }
     setState(() {});
   }
 
-  void _notifyYamnetDanger(String label, double? conf, int? ms) {
-    final key = '${ms ?? 0}:${label.toLowerCase()}';
-    final now = DateTime.now();
-    final isCoolingDown = _lastYamNotiKey == key &&
-        now.difference(_lastYamNotiAt) < _yamNotiCooldown;
-    if (isCoolingDown) return;
+  void _notifyYamnetDanger(YamnetEvent e) {
+    if (!_yamNotiCooldown.allow(DangerRule.notiKey(e))) return;
 
-    _lastYamNotiKey = key;
-    _lastYamNotiAt = now;
+    final conf = e.confidence;
     NotiService.I.showNow(
       kind: NotiKind.danger,
       title: '⚠️ 비상 상황 감지',
       body: conf == null
-          ? label
-          : '$label · 신뢰도 ${(conf * 100).toStringAsFixed(0)}%',
+          ? e.label
+          : '${e.label} · 신뢰도 ${(conf * 100).toStringAsFixed(0)}%',
     );
   }
 

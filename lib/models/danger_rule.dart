@@ -50,6 +50,12 @@ class DangerRule {
     return s;
   }
 
+  /// 위험 알림 쿨다운에서 같은 소리로 볼 키. 정리한 라벨만 쓴다.
+  ///
+  /// ms(진동 시간)와 신뢰도는 어떤 소리인지와 상관없으므로 키에 넣지 않는다.
+  static String notiKey(YamnetEvent e) =>
+      normalizeLabel(e.label).toLowerCase();
+
   /// 라벨에 [nonDangerKeywords] 중 하나라도 들어 있으면 true
   static bool isNonDangerLabel(String label) {
     final s = normalizeLabel(label).toLowerCase();

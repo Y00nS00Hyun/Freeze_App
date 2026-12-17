@@ -205,6 +205,8 @@ class YamnetEvent extends EventBase {
   final double? confidence;
   final num? direction;
   final num? energy;
+
+  /// 진동 시간(ms). 서버는 0 또는 1500을 보낸다.
   final int? ms;
   final bool? danger;
   final String? group;
