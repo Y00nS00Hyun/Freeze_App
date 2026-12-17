@@ -11,9 +11,9 @@
   <img src="docs/images/concept.png" width="100%" alt="차량 경적을 감지해 벨트 진동과 앱 화면으로 알려주는 동작 개념도"><br>
 </p>
 
-| 대기 | 위험 감지 | 음성 자막 | 후방 영상 |
+| 대기 | 위험 감지 | 음성 자막 | 후방 사진 |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/images/idle.png" width="180" alt="대기 화면"> | <img src="docs/images/danger.png" width="180" alt="위험 감지 화면"> | <img src="docs/images/speech.png" width="180" alt="음성 자막 화면"> | <img src="docs/images/gallery.png" width="180" alt="후방 영상 화면"> |
+| <img src="docs/images/idle.png" width="180" alt="대기 화면"> | <img src="docs/images/danger.png" width="180" alt="위험 감지 화면"> | <img src="docs/images/speech.png" width="180" alt="음성 자막 화면"> | <img src="docs/images/gallery.png" width="180" alt="후방 사진 화면"> |
 
 AI 모델 대신 예시 데이터를 넣어 실행한 화면입니다.
 
@@ -45,10 +45,10 @@ AI 모델 대신 예시 데이터를 넣어 실행한 화면입니다.
 
 | 기능 | 설명 |
 |---|---|
-| **위험음 알림** | 사이렌, 화재경보, 차량 경적을 감지하면 화면과 푸시 알림으로 표시 |
+| **위험음 알림** | 사이렌, 화재경보, 차량 경적을 감지하면 화면과 휴대폰 알림으로 표시 |
 | **방향 표시** | 소리가 난 방향을 나침반 모양으로 표시 |
 | **음성 자막** | 등록한 이름이나 '불이야', '도와줘' 같은 말이 들리면 그 문장을 글자로 표시 |
-| **후방 영상 기록** | 후방 카메라로 기록한 자료를 날짜별로 확인하고 다운로드 |
+| **후방 사진 기록** | 후방 카메라가 사람이나 차량을 인식해 찍은 사진을 날짜별로 확인하고 다운로드 (앱을 켠 뒤 받은 사진) |
 
 <br>
 
@@ -131,11 +131,11 @@ lib/
 ├── main.dart     # 앱 시작점, 테마
 ├── config.dart   # 서버 주소 (WS_ENDPOINT)
 ├── models/       # 서버에서 받은 데이터를 이벤트 모델로 변환
-├── services/     # WebSocket 연결, 푸시 알림
-├── pages/        # 메인 화면, 후방 영상 화면
+├── services/     # WebSocket 연결, 휴대폰 알림
+├── pages/        # 메인 화면, 후방 사진 화면
 ├── widgets/      # 위험음 카드, 음성 자막, 영상 카드
 ├── theme/        # 색상과 디자인 설정
-└── utils/        # 날짜와 파일명 변환
+└── utils/        # 날짜·시각 변환, 알림 간격, 소리 신호 확인
 ```
 
 </details>
