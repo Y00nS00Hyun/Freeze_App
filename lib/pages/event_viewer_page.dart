@@ -119,7 +119,13 @@ class _EventViewerPageState extends State<EventViewerPage> {
       _yamHideTimer?.cancel();
       _yamHideTimer = Timer(_dangerHold, () {
         if (!mounted) return;
-        setState(() => _dangerHoldUntil = null);
+        setState(() {
+          _dangerHoldUntil = null;
+          // 유지가 끝났을 때 남은 카드가 지난 위험이면 계속 띄우지 않는다.
+          // 새 이벤트가 올 때까지는 대기 카드("소리를 듣고 있어요")를 보여 준다.
+          if (identical(_yam, _holdYam)) _yam = null;
+          _holdYam = null;
+        });
       });
 
       _notifyYamnetDanger(label, e.confidence, e.ms);
