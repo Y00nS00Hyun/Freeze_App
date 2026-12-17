@@ -47,6 +47,9 @@ void main() {
       yam('horn', danger: false),
       yam('Speech', danger: true),
       yam('{"label": "Siren", "conf": 0.9}'),
+      yam('사이렌', confidence: null, danger: true),
+      yam('사이렌', confidence: 0, danger: true),
+      yam('사이렌', confidence: null),
     ];
 
     for (final e in events) {
@@ -54,6 +57,13 @@ void main() {
       final shownAsDanger = find.text('위험 감지').evaluate().isNotEmpty;
       expect(shownAsDanger, DangerRule.isDanger(e), reason: e.label);
     }
+  });
+
+  testWidgets('신뢰도 값 없이 danger: true가 오면 "위험 감지"로 보여 준다', (tester) async {
+    await pumpCard(tester, yam('사이렌', confidence: null, danger: true));
+
+    expect(find.text('위험 감지'), findsOneWidget);
+    expect(find.text('사이렌'), findsOneWidget);
   });
 
   testWidgets('JSON 문자열 라벨은 정리한 라벨로 보여 준다', (tester) async {

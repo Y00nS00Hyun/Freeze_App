@@ -200,7 +200,9 @@ class ClovaEvent extends EventBase {
 /// YAMNet 이벤트
 class YamnetEvent extends EventBase {
   final String label;
-  final double confidence;
+
+  /// 0~1 신뢰도. 서버가 신뢰도를 보내지 않았으면 null이다 (0과 구분한다).
+  final double? confidence;
   final num? direction;
   final num? energy;
   final int? ms;
@@ -257,14 +259,16 @@ class YamnetEvent extends EventBase {
             '')
         .trim();
 
+    // 신뢰도 값이 없으면 null로 둔다. 0으로 채우면 "값 없음"과 0을 구분할 수 없다.
     var conf = _parsePercentish(j['confidence']) ??
         _parsePercentish(j['conf']) ??
         _parsePercentish(j['score']) ??
         _extractParenScore(j['raw']?.toString()) ??
-        _extractParenScore(j['cat']?.toString()) ??
-        0.0;
-    if (conf > 1.0) conf = conf / 100.0;
-    conf = conf.clamp(0.0, 1.0);
+        _extractParenScore(j['cat']?.toString());
+    if (conf != null) {
+      if (conf > 1.0) conf = conf / 100.0;
+      conf = conf.clamp(0.0, 1.0);
+    }
 
     return YamnetEvent(
       event: (j['event'] ?? j['type'] ?? 'yamnet').toString(),

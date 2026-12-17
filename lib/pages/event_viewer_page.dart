@@ -128,7 +128,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
     setState(() {});
   }
 
-  void _notifyYamnetDanger(String label, double conf, int? ms) {
+  void _notifyYamnetDanger(String label, double? conf, int? ms) {
     final key = '${ms ?? 0}:${label.toLowerCase()}';
     final now = DateTime.now();
     final isCoolingDown = _lastYamNotiKey == key &&
@@ -140,7 +140,9 @@ class _EventViewerPageState extends State<EventViewerPage> {
     NotiService.I.showNow(
       kind: NotiKind.danger,
       title: '⚠️ 비상 상황 감지',
-      body: '$label · 신뢰도 ${(conf * 100).toStringAsFixed(0)}%',
+      body: conf == null
+          ? label
+          : '$label · 신뢰도 ${(conf * 100).toStringAsFixed(0)}%',
     );
   }
 

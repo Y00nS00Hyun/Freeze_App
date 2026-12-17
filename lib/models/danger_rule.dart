@@ -57,11 +57,19 @@ class DangerRule {
 
   /// [e]가 위험한 소리인지 판단한다.
   ///
-  /// 1. 신뢰도가 [minConfidence]보다 낮으면 위험이 아니다.
+  /// 1. 신뢰도 값이 있는데 [minConfidence]보다 낮으면 위험이 아니다.
   /// 2. 서버가 `danger` 값을 보냈으면 그 값을 따른다.
-  /// 3. 아니면 라벨에 [nonDangerKeywords]가 없을 때 위험으로 본다.
+  ///    신뢰도 값이 없어도 서버가 위험이라고 하면 위험이다.
+  /// 3. 서버 판단이 없으면 신뢰도 값이 있을 때만 라벨로 판단한다.
+  ///    라벨에 [nonDangerKeywords]가 없으면 위험으로 본다.
   static bool isDanger(YamnetEvent e) {
-    if (e.confidence < minConfidence) return false;
-    return e.danger ?? !isNonDangerLabel(e.label);
+    final conf = e.confidence;
+    if (conf != null && conf < minConfidence) return false;
+
+    final serverDanger = e.danger;
+    if (serverDanger != null) return serverDanger;
+
+    if (conf == null) return false;
+    return !isNonDangerLabel(e.label);
   }
 }

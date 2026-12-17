@@ -47,6 +47,44 @@ void main() {
     });
   });
 
+  group('신뢰도 값이 없을 때(null)와 0을 구분한다', () {
+    test('서버가 danger: true를 보냈고 신뢰도 값이 없으면 위험이다', () {
+      expect(
+        DangerRule.isDanger(yam('사이렌', confidence: null, danger: true)),
+        isTrue,
+      );
+    });
+
+    test('서버가 danger: true를 보냈어도 신뢰도 값이 0이면 위험이 아니다', () {
+      expect(
+        DangerRule.isDanger(yam('사이렌', confidence: 0, danger: true)),
+        isFalse,
+      );
+    });
+
+    test('서버가 danger: false를 보냈으면 신뢰도 값이 없어도 위험이 아니다', () {
+      expect(
+        DangerRule.isDanger(yam('사이렌', confidence: null, danger: false)),
+        isFalse,
+      );
+    });
+
+    test('서버 판단도 신뢰도 값도 없으면 라벨만으로 위험이라고 하지 않는다', () {
+      expect(DangerRule.isDanger(yam('사이렌', confidence: null)), isFalse);
+    });
+
+    test('서버 JSON에 신뢰도 키가 없으면 0이 아니라 "값 없음"으로 읽는다', () {
+      final noConf = fromServer({'label': '사이렌', 'danger': true});
+      final zeroConf =
+          fromServer({'label': '사이렌', 'danger': true, 'confidence': 0});
+
+      expect(noConf.confidence, isNull);
+      expect(zeroConf.confidence, 0.0);
+      expect(DangerRule.isDanger(noConf), isTrue);
+      expect(DangerRule.isDanger(zeroConf), isFalse);
+    });
+  });
+
   group('DangerRule.normalizeLabel', () {
     test('JSON 문자열에서 label 값을 꺼낸다', () {
       expect(
