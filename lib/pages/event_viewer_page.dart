@@ -88,7 +88,12 @@ class _EventViewerPageState extends State<EventViewerPage> {
 
   Future<void> _onState(String s) async {
     if (!mounted) return;
-    setState(() => _wsState = s);
+    setState(() {
+      _wsState = s;
+      // 연결이 끊기면 마지막 판정은 지금 상황이 아니므로 지운다.
+      // 유지 중인 위험 카드는 남은 시간만 보여 주고, 그 뒤엔 연결 상태 카드가 나온다.
+      if (s != 'connected') _yam = null;
+    });
     if (s == 'connected') {
       await Future.delayed(const Duration(milliseconds: 150));
       if (!mounted) return;
