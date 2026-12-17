@@ -100,6 +100,11 @@ class DangerRule {
   ///    신뢰도 값이 없어도 서버가 위험이라고 하면 위험이다.
   /// 5. 서버 판단이 없으면 신뢰도 값이 있을 때만 라벨로 판단한다.
   ///    라벨에 [nonDangerKeywords]가 없으면 위험으로 본다.
+  ///
+  /// 서버는 사이렌·경보라도 소리가 작으면(-50 dBFS 미만) 진동을 보내지 않고
+  /// event: "info"로 보낸다. 앱은 이 info를 3~5번 규칙으로 다시 판단하므로
+  /// 신뢰도가 [minConfidence] 이상이면 위험으로 알린다. 일부러 이렇게 둔다.
+  /// 벨트는 가까운 소리만 울리고, 앱은 작은 소리도 화면으로 알린다.
   static SoundStatus classify(YamnetEvent e) {
     if (isServerDangerEvent(e)) return SoundStatus.danger;
     if (isNoSignal(e)) return SoundStatus.noSignal;

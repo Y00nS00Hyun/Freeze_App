@@ -5,36 +5,57 @@ import 'package:freeze_app/models/danger_rule.dart';
 import '../support/yamnet.dart';
 
 void main() {
-  group('서버가 실제로 보내는 메시지 (danger 없이 label·confidence만)', () {
-    test('"사이렌"과 "경보/알람"은 위험이다', () {
-      expect(
-        DangerRule.isDanger(fromServer({'label': '사이렌', 'confidence': 0.82})),
-        isTrue,
-      );
-      expect(
-        DangerRule.isDanger(fromServer({'label': '경보/알람', 'confidence': 0.75})),
-        isTrue,
-      );
+  group('서버가 실제로 보내는 메시지 (type: "event", event: "info")', () {
+    // 서버는 사이렌·경보라도 소리가 작으면(-50 dBFS 미만) 진동을 보내지 않고
+    // event: "info", ms: 0으로 보낸다.
+    test(
+        '작은 사이렌·경보도 신뢰도 0.30 이상이면 위험이다 '
+        '(벨트는 가까운 소리만 울리고, 앱은 작은 소리도 화면으로 알린다)', () {
+      for (final (label, confidence) in [
+        ('사이렌', 0.82),
+        ('사이렌', 0.30),
+        ('경보/알람', 0.75),
+      ]) {
+        final e = fromServer(serverYamnetJson(
+          event: 'info',
+          label: label,
+          confidence: confidence,
+          dbfs: -55,
+        ));
+
+        expect(e.event, 'info');
+        expect(e.ms, 0, reason: '서버는 벨트 진동을 보내지 않는다');
+        expect(DangerRule.isDanger(e), isTrue, reason: '$label $confidence');
+      }
+    });
+
+    test('작은 사이렌·경보라도 신뢰도가 0.30 미만이면 위험이 아니다', () {
+      for (final (label, confidence) in [('사이렌', 0.29), ('경보/알람', 0.1)]) {
+        final e = fromServer(serverYamnetJson(
+          event: 'info',
+          label: label,
+          confidence: confidence,
+          dbfs: -55,
+        ));
+
+        expect(DangerRule.isDanger(e), isFalse, reason: '$label $confidence');
+      }
     });
 
     test('"safe"와 "no-audio"는 위험이 아니다', () {
       expect(
-        DangerRule.isDanger(fromServer({'label': 'safe', 'confidence': 0.95})),
+        DangerRule.isDanger(fromServer(
+          serverYamnetJson(event: 'info', label: 'safe', confidence: 0.95),
+        )),
         isFalse,
       );
       expect(
-        DangerRule.isDanger(fromServer({'label': 'no-audio', 'confidence': 1.0})),
-        isFalse,
-      );
-    });
-
-    test('위험 라벨이어도 신뢰도가 0.30 미만이면 위험이 아니다', () {
-      expect(
-        DangerRule.isDanger(fromServer({'label': '사이렌', 'confidence': 0.29})),
-        isFalse,
-      );
-      expect(
-        DangerRule.isDanger(fromServer({'label': '경보/알람', 'confidence': 0.1})),
+        DangerRule.isDanger(fromServer(serverYamnetJson(
+          event: 'info',
+          label: 'no-audio',
+          confidence: 0.0,
+          dbfs: -120,
+        ))),
         isFalse,
       );
     });
