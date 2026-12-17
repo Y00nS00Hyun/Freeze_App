@@ -132,6 +132,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
     _lastYamNotiKey = key;
     _lastYamNotiAt = now;
     NotiService.I.showNow(
+      kind: NotiKind.danger,
       title: '⚠️ 비상 상황 감지',
       body: '$label · 신뢰도 ${(conf * 100).toStringAsFixed(0)}%',
     );
@@ -156,7 +157,11 @@ class _EventViewerPageState extends State<EventViewerPage> {
 
     _lastClovaText = text;
     _lastClovaNotiAt = now;
-    NotiService.I.showNow(title: '🗣️ 음성 인식', body: text);
+    NotiService.I.showNow(
+      kind: NotiKind.speech,
+      title: '🗣️ 음성 인식',
+      body: text,
+    );
   }
 
   // ── YOLO ──────────────────────────────────────────────────────────

@@ -5,6 +5,20 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+/// 알림 종류. 같은 종류의 알림끼리만 서로 덮어쓴다.
+enum NotiKind {
+  /// 위험 소리 알림
+  danger(100),
+
+  /// 음성 인식(자막) 알림
+  speech(200);
+
+  const NotiKind(this.id);
+
+  /// 알림 ID. showAfter(1), showPeriodic(2)와 겹치지 않게 둔다.
+  final int id;
+}
+
 class NotiService {
   NotiService._();
   static final NotiService I = NotiService._();
@@ -58,13 +72,14 @@ class NotiService {
     }
   }
 
-  /// 즉시 알림
+  /// 즉시 알림. 같은 [kind]의 이전 알림만 새 알림으로 바뀐다.
   Future<void> showNow({
+    required NotiKind kind,
     required String title,
     required String body,
     String? payload,
   }) =>
-      _plugin.show(0, title, body, _details, payload: payload);
+      _plugin.show(kind.id, title, body, _details, payload: payload);
 
   /// n초 뒤 알림
   Future<void> showAfter({
