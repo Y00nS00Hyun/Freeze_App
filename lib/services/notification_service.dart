@@ -42,15 +42,18 @@ class NotiService {
     enableVibration: true,
   );
 
-  // 음성 인식 알림 채널: 일반 중요도, 진동 없음.
+  // 음성 인식 알림 채널: 일반 중요도, 소리·진동 없음.
   // 진동으로 알림을 받는 사용자가 위험 알림과 헷갈리지 않게 한다.
+  // 소리가 있으면 안드로이드가 진동 모드에서 소리 대신 진동을 울리므로 소리도 끈다.
+  // 채널의 소리·진동 설정은 처음 만든 뒤 바뀌지 않아서 새 채널 ID를 쓴다.
   static const AndroidNotificationDetails _speechAndroid =
       AndroidNotificationDetails(
-    'channel_speech',
+    'channel_speech_silent',
     '음성 인식 알림',
     channelDescription: '주변 사람의 말을 글자로 바꿔 알립니다',
     importance: Importance.defaultImportance,
     priority: Priority.defaultPriority,
+    playSound: false,
     enableVibration: false,
   );
 
