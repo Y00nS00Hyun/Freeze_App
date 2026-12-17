@@ -78,6 +78,21 @@ void main() {
     }
   });
 
+  testWidgets('서버가 event: danger로 보내면 신뢰도가 낮아도 "위험 감지"', (tester) async {
+    await pumpCard(
+      tester,
+      fromServer({
+        'event': 'danger',
+        'label': '사이렌',
+        'confidence': 0.15,
+        'ms': 1500,
+      }),
+    );
+
+    expect(find.text('위험 감지'), findsOneWidget);
+    expect(find.text('사이렌'), findsOneWidget);
+  });
+
   testWidgets('신뢰도 값 없이 danger: true가 오면 "위험 감지"로 보여 준다', (tester) async {
     await pumpCard(tester, yam('사이렌', confidence: null, danger: true));
 

@@ -57,6 +57,15 @@ void main() {
       }
     });
 
+    test('event: danger면 신뢰도 키가 없어도 YamnetEvent로 읽는다', () {
+      final e = EventBase.fromJson(
+        {'event': 'danger', 'label': '사이렌', 'ms': 1500},
+      );
+
+      expect(e, isA<YamnetEvent>());
+      expect(e.event, 'danger');
+    });
+
     test('label만 있고 신뢰도 키가 없으면 YAMNet으로 보지 않는다', () {
       expect(EventBase.fromJson({'label': '사이렌'}), isA<UnknownEvent>());
     });

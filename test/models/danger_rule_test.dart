@@ -40,6 +40,49 @@ void main() {
     });
   });
 
+  group('서버가 event: "danger"를 보낸 경우', () {
+    test('신뢰도가 0.30보다 낮아도 위험이다 (서버는 0.10만 넘어도 진동을 보낸다)', () {
+      for (final conf in [0.15, 0.0]) {
+        final e = fromServer({
+          'event': 'danger',
+          'label': '사이렌',
+          'confidence': conf,
+          'ms': 1500,
+        });
+
+        expect(DangerRule.isDanger(e), isTrue, reason: 'confidence $conf');
+      }
+    });
+
+    test('신뢰도 값이 없어도 위험이다', () {
+      final e = fromServer({'event': 'danger', 'label': '사이렌', 'ms': 1500});
+
+      expect(e.confidence, isNull);
+      expect(DangerRule.isDanger(e), isTrue);
+    });
+
+    test('event 값은 대소문자를 가리지 않는다', () {
+      final e = fromServer(
+        {'event': 'Danger', 'label': '사이렌', 'confidence': 0.15},
+      );
+
+      expect(DangerRule.isDanger(e), isTrue);
+    });
+
+    test('event가 danger가 아니면 지금처럼 신뢰도 0.30 기준을 쓴다', () {
+      expect(
+        DangerRule.isDanger(fromServer({'label': '사이렌', 'confidence': 0.15})),
+        isFalse,
+      );
+      expect(
+        DangerRule.isDanger(
+          fromServer({'event': 'yamnet', 'label': '사이렌', 'confidence': 0.15}),
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('DangerRule.isDanger', () {
     test('서버 판단이 없으면 비위험 키워드가 없는 라벨을 위험으로 본다', () {
       for (final label in ['Siren', 'Car horn', 'Fire alarm', '사이렌']) {

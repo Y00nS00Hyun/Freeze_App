@@ -32,7 +32,7 @@ abstract class EventBase {
       return ClovaEvent.fromJson(j);
     }
 
-    // 3) YAMNet (명시적 src/type 또는 분류 결과 키가 있는 경우만)
+    // 3) YAMNet (명시적 src/type, 서버의 위험 이벤트, 분류 결과 키가 있는 경우만)
     final hasClassification = j.containsKey('cat') ||
         j.containsKey('raw') ||
         j.containsKey('danger') ||
@@ -42,7 +42,11 @@ abstract class EventBase {
                 j.containsKey('conf') ||
                 j.containsKey('score')));
 
-    if (src == 'yamnet' || ty == 'yamnet' || hasClassification) {
+    // event: danger는 서버가 위험으로 판단해 진동을 보낸 이벤트라 신뢰도가 없어도 받는다.
+    if (src == 'yamnet' ||
+        ty == 'yamnet' ||
+        ty == 'danger' ||
+        hasClassification) {
       return YamnetEvent.fromJson(j);
     }
 
