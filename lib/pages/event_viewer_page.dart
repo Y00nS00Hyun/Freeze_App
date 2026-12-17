@@ -8,8 +8,11 @@ import '../services/ws_client.dart';
 import '../services/notification_service.dart';
 import '../theme/tokens.dart';
 import '../utils/cooldown.dart';
+import '../utils/signal_watch.dart';
+import '../widgets/no_signal_card.dart';
 import '../widgets/yamnet_card.dart';
 import '../widgets/clova_panel.dart';
+import 'main_card_kind.dart';
 import 'yolo_page.dart';
 
 class EventViewerPage extends StatefulWidget {
@@ -25,7 +28,12 @@ class _EventViewerPageState extends State<EventViewerPage> {
   static const Duration _clovaNotiCooldown = Duration(seconds: 2);
   static const int _maxYoloHistory = 100;
 
+  // 서버는 소리가 들어오는 동안 1초에 5번쯤 YAMNet 이벤트를 보낸다.
+  // 연결된 채로 5초 동안 이벤트가 없으면 라즈베리파이가 끊긴 것으로 본다.
+  static const Duration _soundSignalTimeout = Duration(seconds: 5);
+
   late final WsClient _ws;
+  late final SignalWatch _signalWatch;
 
   YamnetEvent? _yam;
   YamnetEvent? _holdYam;
@@ -51,6 +59,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
   @override
   void initState() {
     super.initState();
+    _signalWatch = SignalWatch(_soundSignalTimeout, onLost: _onSignalLost);
     _ws = WsClient(
       widget.endpoint,
       onEvent: _onEvent,
@@ -62,6 +71,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
   @override
   void dispose() {
     _yamHideTimer?.cancel();
+    _signalWatch.stop();
     _ws.dispose();
     super.dispose();
   }
@@ -83,9 +93,15 @@ class _EventViewerPageState extends State<EventViewerPage> {
     if (!mounted) return;
     setState(() {
       _wsState = s;
-      // 연결이 끊기면 마지막 판정은 지금 상황이 아니므로 지운다.
-      // 유지 중인 위험 카드는 남은 시간만 보여 주고, 그 뒤엔 연결 상태 카드가 나온다.
-      if (s != 'connected') _yam = null;
+      if (s == 'connected') {
+        // 연결된 뒤로 소리 이벤트가 끊기는지 잰다.
+        _signalWatch.restart();
+      } else {
+        // 연결이 끊기면 마지막 판정은 지금 상황이 아니므로 지운다.
+        // 유지 중인 위험 카드는 남은 시간만 보여 주고, 그 뒤엔 연결 상태 카드가 나온다.
+        _yam = null;
+        _signalWatch.stop();
+      }
     });
     if (s == 'connected') {
       await Future.delayed(const Duration(milliseconds: 150));
@@ -102,8 +118,11 @@ class _EventViewerPageState extends State<EventViewerPage> {
     final evt = e.copyWith(label: label);
     final isDanger = DangerRule.isDanger(evt);
 
-    if (_isHolding && !isDanger) return;
+    // 소리 이벤트가 왔으니 끊김을 이 이벤트부터 다시 잰다.
+    _signalWatch.restart();
 
+    // 위험 카드를 유지하는 동안에도 마지막 이벤트는 기억해 둔다.
+    // 유지가 끝나면 그때의 상태(안전, no-audio 등)를 바로 보여 준다.
     _yam = evt;
 
     if (isDanger) {
@@ -116,7 +135,8 @@ class _EventViewerPageState extends State<EventViewerPage> {
         setState(() {
           _dangerHoldUntil = null;
           // 유지가 끝났을 때 남은 카드가 지난 위험이면 계속 띄우지 않는다.
-          // 새 이벤트가 올 때까지는 대기 카드("소리를 듣고 있어요")를 보여 준다.
+          // 그동안 새 이벤트가 없었다면 5초가 지났으므로
+          // "소리 신호를 확인할 수 없어요" 카드가 나온다.
           if (identical(_yam, _holdYam)) _yam = null;
           _holdYam = null;
         });
@@ -124,6 +144,11 @@ class _EventViewerPageState extends State<EventViewerPage> {
 
       _notifyYamnetDanger(evt);
     }
+    setState(() {});
+  }
+
+  void _onSignalLost() {
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -204,13 +229,43 @@ class _EventViewerPageState extends State<EventViewerPage> {
     );
   }
 
+  // ── Main card ─────────────────────────────────────────────────────
+  Widget _buildMainCard(MainCardKind kind, {required bool connected}) {
+    switch (kind) {
+      case MainCardKind.heldDanger:
+      case MainCardKind.sound:
+        return KeyedSubtree(
+          key: const ValueKey('yamnet'),
+          child: YamnetCard(
+            event: kind == MainCardKind.heldDanger ? _holdYam : _yam,
+          ),
+        );
+      case MainCardKind.noSignal:
+        return const KeyedSubtree(
+          key: ValueKey('no-signal'),
+          child: NoSignalCard(),
+        );
+      case MainCardKind.connecting:
+      case MainCardKind.listening:
+        return KeyedSubtree(
+          key: const ValueKey('idle'),
+          child: _IdleStatusCard(connected: connected),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final isCompact = size.width < 600;
     final yamHeight = (size.height * 0.46).clamp(340.0, 500.0);
-    final displayed = _isHolding ? _holdYam : _yam;
     final connected = _wsState == 'connected';
+    final cardKind = pickMainCard(
+      holding: _isHolding,
+      connected: connected,
+      signalLost: _signalWatch.lost,
+      latest: _yam,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -248,15 +303,7 @@ class _EventViewerPageState extends State<EventViewerPage> {
                       duration: const Duration(milliseconds: 220),
                       switchInCurve: Curves.easeOut,
                       switchOutCurve: Curves.easeIn,
-                      child: displayed != null
-                          ? KeyedSubtree(
-                              key: const ValueKey('yamnet'),
-                              child: YamnetCard(event: displayed),
-                            )
-                          : KeyedSubtree(
-                              key: const ValueKey('idle'),
-                              child: _IdleStatusCard(connected: connected),
-                            ),
+                      child: _buildMainCard(cardKind, connected: connected),
                     ),
                   ),
                   const SizedBox(height: 16),

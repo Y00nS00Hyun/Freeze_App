@@ -33,12 +33,29 @@ void main() {
     }
   });
 
-  testWidgets('"safe"·"no-audio"는 "안전 상태"로 보여 준다', (tester) async {
-    for (final label in ['safe', 'no-audio']) {
-      await pumpCard(tester, fromServer({'label': label, 'confidence': 0.9}));
+  testWidgets('"safe"는 "안전 상태"로 보여 준다', (tester) async {
+    await pumpCard(tester, fromServer({'label': 'safe', 'confidence': 0.9}));
 
-      expect(find.text('안전 상태'), findsOneWidget, reason: label);
-      expect(find.text('위험 감지'), findsNothing, reason: label);
+    expect(find.text('안전 상태'), findsOneWidget);
+    expect(find.text('위험 감지'), findsNothing);
+  });
+
+  // no-audio는 조용하다는 뜻이 아니라 서버가 소리 분석에 실패했다는 뜻이다.
+  testWidgets('"no-audio"는 "안전" 대신 "소리 신호를 확인할 수 없어요"', (tester) async {
+    for (final conf in [0.9, 0.0]) {
+      await pumpCard(
+        tester,
+        fromServer({'label': 'no-audio', 'confidence': conf}),
+      );
+
+      expect(
+        find.text('소리 신호를 확인할 수 없어요'),
+        findsOneWidget,
+        reason: 'confidence $conf',
+      );
+      expect(find.text('안전 상태'), findsNothing, reason: 'confidence $conf');
+      expect(find.text('안전'), findsNothing, reason: 'confidence $conf');
+      expect(find.text('위험 감지'), findsNothing, reason: 'confidence $conf');
     }
   });
 

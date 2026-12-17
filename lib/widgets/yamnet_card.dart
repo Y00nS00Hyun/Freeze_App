@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import '../models/danger_rule.dart';
 import '../models/events.dart';
 import '../theme/tokens.dart';
+import 'no_signal_card.dart';
 
 /// YAMNet 이벤트 표시 카드.
 ///
-/// 위험 여부는 [DangerRule]로만 판단한다. 위험 카드를 7초간 유지하는 일은
-/// 이 카드를 띄우는 EventViewerPage가 맡는다.
+/// 소리 상태는 [DangerRule.classify]로만 판단한다. 서버가 소리를 분석하지
+/// 못한 이벤트(no-audio)는 안전 대신 [NoSignalCard]로 보여 준다.
+/// 위험 카드를 7초간 유지하는 일은 이 카드를 띄우는 EventViewerPage가 맡는다.
 class YamnetCard extends StatelessWidget {
   const YamnetCard({super.key, this.event});
   final YamnetEvent? event;
@@ -25,6 +27,9 @@ class YamnetCard extends StatelessWidget {
     final e = event;
     if (e == null) return const SizedBox.shrink();
 
+    final status = DangerRule.classify(e);
+    if (status == SoundStatus.noSignal) return const NoSignalCard();
+
     final label = DangerRule.normalizeLabel(e.label);
 
     // 서버는 방향을 항상 도(degree) 단위로 보낸다.
@@ -33,7 +38,7 @@ class YamnetCard extends StatelessWidget {
     final showDirection = dir != null && dir.isFinite;
     final dirDeg = (dir != null && dir.isFinite && dir >= 0) ? dir % 360 : null;
 
-    final isDanger = DangerRule.isDanger(e);
+    final isDanger = status == SoundStatus.danger;
     final titleText = isDanger ? _labelKo(label) : '안전';
 
     final accent = isDanger ? AppColors.danger : AppColors.success;

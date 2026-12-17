@@ -83,6 +83,73 @@ void main() {
     });
   });
 
+  group('DangerRule.classify', () {
+    test('서버 라벨을 위험·안전·소리 신호 없음으로 나눈다', () {
+      for (final (json, status) in [
+        ({'label': '사이렌', 'confidence': 0.82}, SoundStatus.danger),
+        ({'label': '경보/알람', 'confidence': 0.75}, SoundStatus.danger),
+        ({'label': 'safe', 'confidence': 0.95}, SoundStatus.safe),
+        ({'label': '사이렌', 'confidence': 0.1}, SoundStatus.safe),
+        ({'label': 'no-audio', 'confidence': 1.0}, SoundStatus.noSignal),
+      ]) {
+        expect(DangerRule.classify(fromServer(json)), status, reason: '$json');
+      }
+    });
+
+    // no-audio는 조용하다는 뜻이 아니라 서버가 소리 분석에 실패했다는 뜻이다.
+    test('"no-audio"는 신뢰도와 상관없이 안전이 아니라 소리 신호 없음이다', () {
+      for (final conf in [1.0, 0.5, 0.29, 0.0]) {
+        final e = fromServer({'label': 'no-audio', 'confidence': conf});
+
+        expect(DangerRule.classify(e), SoundStatus.noSignal, reason: '$conf');
+        expect(DangerRule.isDanger(e), isFalse, reason: '$conf');
+      }
+      expect(
+        DangerRule.classify(yam('no-audio', confidence: null)),
+        SoundStatus.noSignal,
+      );
+    });
+
+    test('대소문자·공백·따옴표가 달라도 no-audio로 읽는다', () {
+      for (final label in [
+        'NO-AUDIO',
+        ' no-audio ',
+        '"no-audio"',
+        '{"label": "no-audio"}',
+      ]) {
+        expect(
+          DangerRule.classify(yam(label)),
+          SoundStatus.noSignal,
+          reason: label,
+        );
+      }
+    });
+
+    test('서버가 event: danger로 보냈으면 no-audio보다 위험이 먼저다', () {
+      final e = fromServer({'event': 'danger', 'label': 'no-audio', 'ms': 1500});
+
+      expect(DangerRule.classify(e), SoundStatus.danger);
+    });
+
+    test('isDanger는 classify가 위험일 때만 true다', () {
+      for (final e in [
+        yam('Siren'),
+        yam('safe'),
+        yam('no-audio'),
+        yam('Speech'),
+        yam('Siren', confidence: 0.2),
+        yam('horn', danger: false),
+        yam('사이렌', confidence: null, danger: true),
+      ]) {
+        expect(
+          DangerRule.isDanger(e),
+          DangerRule.classify(e) == SoundStatus.danger,
+          reason: e.label,
+        );
+      }
+    });
+  });
+
   group('DangerRule.isDanger', () {
     test('서버 판단이 없으면 비위험 키워드가 없는 라벨을 위험으로 본다', () {
       for (final label in ['Siren', 'Car horn', 'Fire alarm', '사이렌']) {
